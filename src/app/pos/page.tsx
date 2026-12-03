@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
 import PosShell from "@/components/PosShell";
 import PosDashboard from "@/components/PosDashboard";
 
 async function PosSessionView() {
+  await connection();
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const user = token ? verifySessionToken(token) : null;
