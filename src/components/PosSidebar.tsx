@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   ShoppingBag,
   ReceiptText,
+  CalendarDays,
   UtensilsCrossed,
   Package,
   BarChart3,
@@ -41,6 +42,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "Catalog & Stock",
     items: [
+      { label: "Daily Menu", href: "/pos/daily-menu", icon: CalendarDays },
       { label: "Menu Items", href: "/pos/menu", icon: UtensilsCrossed },
       { label: "Inventory", href: "/pos/inventory", icon: Package },
     ],
