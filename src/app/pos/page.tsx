@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
+import PosNavbar from "@/components/PosNavbar";
 import PosDashboard from "@/components/PosDashboard";
 
 async function PosSessionView() {
@@ -14,9 +15,12 @@ async function PosSessionView() {
   }
 
   return (
-    <main className="flex-1 mx-auto w-full max-w-6xl px-6 sm:px-8 py-8">
-      <PosDashboard user={user} />
-    </main>
+    <>
+      <PosNavbar user={user} pageTitle="Dashboard" />
+      <main className="flex-1 mx-auto w-full max-w-6xl px-6 sm:px-8 py-8">
+        <PosDashboard user={user} />
+      </main>
+    </>
   );
 }
 
