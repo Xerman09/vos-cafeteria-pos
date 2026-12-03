@@ -82,6 +82,10 @@ function parseProductInput(body: Record<string, unknown>): {
     body.stockQty !== undefined &&
     body.stockQty !== "";
   const stockQty = trackStock && hasStockQty ? Math.max(0, Math.floor(Number(body.stockQty))) : null;
+  const imageUrl =
+    typeof body.imageUrl === "string" && body.imageUrl.trim()
+      ? body.imageUrl.trim()
+      : null;
 
   return {
     data: {
@@ -95,6 +99,7 @@ function parseProductInput(body: Record<string, unknown>): {
       variants,
       trackStock,
       stockQty,
+      imageUrl,
       isAvailableToday: body.isAvailableToday !== false,
     },
   };

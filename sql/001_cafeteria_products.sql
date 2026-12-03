@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS `cafeteria_products` (
   `variants_json` json DEFAULT NULL COMMENT 'Array of { id, label, price } for Half/Whole or size options',
   `track_stock` tinyint(1) NOT NULL DEFAULT '0',
   `stock_qty` int DEFAULT NULL,
+  `image_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_available_today` tinyint(1) NOT NULL DEFAULT '1',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,

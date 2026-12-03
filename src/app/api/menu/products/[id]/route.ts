@@ -67,6 +67,12 @@ export async function PATCH(
           ? null
           : Math.max(0, Math.floor(Number(body.stockQty)));
     }
+    if (body.imageUrl !== undefined) {
+      patch.imageUrl =
+        typeof body.imageUrl === "string" && body.imageUrl.trim()
+          ? body.imageUrl.trim()
+          : null;
+    }
     if (typeof body.isAvailableToday === "boolean") {
       patch.isAvailableToday = body.isAvailableToday;
     }

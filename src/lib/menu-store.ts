@@ -26,6 +26,7 @@ const SEED_PRODUCTS: MenuProduct[] = [
     trackStock: false,
     stockQty: null,
     isAvailableToday: true,
+    imageUrl: null,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
@@ -44,6 +45,7 @@ const SEED_PRODUCTS: MenuProduct[] = [
     trackStock: false,
     stockQty: null,
     isAvailableToday: true,
+    imageUrl: null,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
@@ -62,6 +64,7 @@ const SEED_PRODUCTS: MenuProduct[] = [
     trackStock: false,
     stockQty: null,
     isAvailableToday: true,
+    imageUrl: null,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
@@ -77,6 +80,7 @@ const SEED_PRODUCTS: MenuProduct[] = [
     trackStock: false,
     stockQty: null,
     isAvailableToday: true,
+    imageUrl: null,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
@@ -95,6 +99,7 @@ const SEED_PRODUCTS: MenuProduct[] = [
     trackStock: false,
     stockQty: null,
     isAvailableToday: true,
+    imageUrl: null,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
@@ -110,6 +115,7 @@ const SEED_PRODUCTS: MenuProduct[] = [
     trackStock: true,
     stockQty: 24,
     isAvailableToday: true,
+    imageUrl: null,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
@@ -125,6 +131,7 @@ const SEED_PRODUCTS: MenuProduct[] = [
     trackStock: true,
     stockQty: 36,
     isAvailableToday: true,
+    imageUrl: null,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
@@ -140,6 +147,7 @@ const SEED_PRODUCTS: MenuProduct[] = [
     trackStock: true,
     stockQty: 80,
     isAvailableToday: true,
+    imageUrl: null,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
 ];
@@ -156,6 +164,7 @@ interface DirectusProductRow {
   variants_json: ProductVariant[] | string | null;
   track_stock: boolean | number;
   stock_qty: number | null;
+  image_url?: string | null;
   is_available_today: boolean | number;
   updated_at?: string;
 }
@@ -198,6 +207,7 @@ function mapDirectusRow(row: DirectusProductRow): MenuProduct {
     variants,
     trackStock: Boolean(row.track_stock),
     stockQty: row.stock_qty !== null && row.stock_qty !== undefined ? Number(row.stock_qty) : null,
+    imageUrl: row.image_url ?? null,
     isAvailableToday: Boolean(row.is_available_today),
     updatedAt: row.updated_at || new Date().toISOString(),
   };
@@ -207,7 +217,9 @@ async function readLocalProducts(): Promise<MenuProduct[]> {
   try {
     const raw = await fs.readFile(LOCAL_STORE_PATH, "utf8");
     const parsed = JSON.parse(raw) as MenuProduct[];
-    if (Array.isArray(parsed)) return parsed;
+    if (Array.isArray(parsed)) {
+      return parsed.map((p) => ({ ...p, imageUrl: p.imageUrl ?? null }));
+    }
   } catch {
     // Initialize with PH karinderya seed data on first run
     await writeLocalProducts(SEED_PRODUCTS);
@@ -269,6 +281,7 @@ export async function createProduct(input: ProductInput): Promise<{
           variants_json: input.variants,
           track_stock: input.trackStock ? 1 : 0,
           stock_qty: input.trackStock ? input.stockQty : null,
+          image_url: input.imageUrl,
           is_available_today: input.isAvailableToday ? 1 : 0,
         }),
         cache: "no-store",
@@ -319,6 +332,7 @@ export async function updateProduct(
       if (patch.variants !== undefined) body.variants_json = patch.variants;
       if (patch.trackStock !== undefined) body.track_stock = patch.trackStock ? 1 : 0;
       if (patch.stockQty !== undefined) body.stock_qty = patch.stockQty;
+      if (patch.imageUrl !== undefined) body.image_url = patch.imageUrl;
       if (patch.isAvailableToday !== undefined) {
         body.is_available_today = patch.isAvailableToday ? 1 : 0;
       }

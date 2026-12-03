@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# local dev data store
+# local dev data store & uploads
 /data/
+/public/uploads/
 
 # env files (can opt-in for committing if needed)
 .env*

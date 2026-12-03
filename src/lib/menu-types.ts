@@ -53,6 +53,7 @@ export interface MenuProduct {
   variants: ProductVariant[];
   trackStock: boolean;
   stockQty: number | null;
+  imageUrl: string | null;
   isAvailableToday: boolean;
   updatedAt: string;
 }
@@ -68,5 +69,6 @@ export interface ProductInput {
   variants: ProductVariant[];
   trackStock: boolean;
   stockQty: number | null;
+  imageUrl: string | null;
   isAvailableToday: boolean;
 }

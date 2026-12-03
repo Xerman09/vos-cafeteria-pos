@@ -1,7 +1,16 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, Search, X, Loader2 } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Search,
+  X,
+  Loader2,
+  Upload,
+  Image as ImageIcon,
+} from "lucide-react";
 import {
   MENU_CATEGORIES,
   PRODUCT_UNITS,
@@ -26,6 +35,7 @@ interface FormState {
   variants: { id: string; label: string; price: string }[];
   trackStock: boolean;
   stockQty: string;
+  imageUrl: string;
   isAvailableToday: boolean;
 }
 
@@ -74,6 +84,7 @@ function createEmptyForm(existing: MenuProduct[], category: CategorySlug = "ulam
         : [],
     trackStock: false,
     stockQty: "",
+    imageUrl: "",
     isAvailableToday: true,
   };
 }
@@ -95,7 +106,9 @@ export default function MenuManager({
   );
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const categoryNameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -153,6 +166,7 @@ export default function MenuManager({
       })),
       trackStock: product.trackStock,
       stockQty: product.stockQty !== null ? String(product.stockQty) : "",
+      imageUrl: product.imageUrl ?? "",
       isAvailableToday: product.isAvailableToday,
     });
     setFormError(null);
@@ -208,6 +222,33 @@ export default function MenuManager({
     }));
   };
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setFormError(null);
+    setUploadingImage(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/menu/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setFormError(json?.message || "Image upload failed.");
+        return;
+      }
+      setForm((prev) => ({ ...prev, imageUrl: json.url || "" }));
+    } catch {
+      setFormError("Unable to upload image.");
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
@@ -236,6 +277,7 @@ export default function MenuManager({
         form.trackStock && form.stockQty.trim() !== ""
           ? Number(form.stockQty)
           : null,
+      imageUrl: form.imageUrl.trim() || null,
       isAvailableToday: form.isAvailableToday,
     };
 
@@ -489,15 +531,34 @@ export default function MenuManager({
                         {product.productCode}
                       </td>
                       <td className="py-3 px-3">
-                        <p className="font-medium text-[#141413]">
-                          {product.name}
-                        </p>
-                        <p className="font-mono text-[11px] text-[#6E6C66]">
-                          per {product.unit}
-                          {product.trackStock
-                            ? ` · Stock: ${product.stockQty ?? 0}`
-                            : ""}
-                        </p>
+                        <div className="flex items-center gap-3">
+                          {product.imageUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={product.imageUrl}
+                              alt={product.name}
+                              className="h-10 w-10 rounded-md border border-[#E4E2DC] object-cover shrink-0 bg-[#FAF9F6]"
+                            />
+                          ) : (
+                            <div
+                              aria-hidden="true"
+                              className="flex h-10 w-10 items-center justify-center rounded-md border border-[#E4E2DC] bg-[#FAF9F6] text-[#9E9B94] shrink-0"
+                            >
+                              <ImageIcon className="h-4 w-4" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-medium text-[#141413] truncate">
+                              {product.name}
+                            </p>
+                            <p className="font-mono text-[11px] text-[#6E6C66]">
+                              per {product.unit}
+                              {product.trackStock
+                                ? ` · Stock: ${product.stockQty ?? 0}`
+                                : ""}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="py-3 px-3 text-xs text-[#6E6C66] whitespace-nowrap">
                         {categoryNameMap.get(product.categorySlug) ??
@@ -617,6 +678,69 @@ export default function MenuManager({
                   {formError}
                 </div>
               )}
+
+              {/* Product Image Upload */}
+              <div className="flex items-center gap-4 rounded-md border border-[#E4E2DC] bg-[#FAF9F6] p-3">
+                {form.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={form.imageUrl}
+                    alt="Product preview"
+                    className="h-14 w-14 rounded-md border border-[#E4E2DC] object-cover bg-white shrink-0"
+                  />
+                ) : (
+                  <div className="flex h-14 w-14 items-center justify-center rounded-md border border-dashed border-[#D6D3CB] bg-white text-[#9E9B94] shrink-0">
+                    <ImageIcon className="h-5 w-5" />
+                  </div>
+                )}
+
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingImage}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#F6F5F1] transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      {uploadingImage ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <span>Uploading…</span>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>
+                            {form.imageUrl ? "Change image" : "Upload image"}
+                          </span>
+                        </>
+                      )}
+                    </button>
+
+                    {form.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({ ...prev, imageUrl: "" }))
+                        }
+                        className="text-xs text-[#9A2E1B] hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-[#6E6C66]">
+                    JPG, PNG, WEBP, or GIF up to 5MB.
+                  </p>
+                </div>
+              </div>
 
               {/* Name & Code */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
