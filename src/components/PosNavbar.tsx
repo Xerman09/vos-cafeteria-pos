@@ -2,6 +2,7 @@
 
 import { Menu, Search } from "lucide-react";
 import type { SessionUser } from "@/lib/session";
+import { BrandMark } from "@/components/BrandLogo";
 
 interface PosNavbarProps {
   user: SessionUser;
@@ -34,10 +35,7 @@ export default function PosNavbar({
         )}
 
         <div className="flex items-center gap-2 min-w-0">
-          <span
-            aria-hidden="true"
-            className="inline-block h-2 w-2 rounded-[2px] bg-[#C84B24] shrink-0 lg:hidden"
-          />
+          <BrandMark className="h-6 w-6 shrink-0 lg:hidden" />
           <span className="font-mono text-xs uppercase tracking-wider text-[#6E6C66] hidden sm:inline">
             VOS POS
           </span>

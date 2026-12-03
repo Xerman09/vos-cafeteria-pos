@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 type LoginStatus =
   | { type: "idle" }
@@ -86,15 +87,7 @@ export default function LoginForm() {
     <div className="min-h-screen flex flex-col bg-[#F6F5F1] text-[#141413]">
       {/* Minimal Top Bar */}
       <header className="h-14 border-b border-[#E4E2DC] bg-[#F6F5F1] px-6 sm:px-8 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#C84B24]"
-          />
-          <span className="font-mono text-xs font-semibold tracking-wider uppercase text-[#141413]">
-            VOS / Cafeteria POS
-          </span>
-        </div>
+        <BrandLogo />
 
         <div className="flex items-center gap-3 font-mono text-[11px] text-[#6E6C66]">
           {authDisabled ? (

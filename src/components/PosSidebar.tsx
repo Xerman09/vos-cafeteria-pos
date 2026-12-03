@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/session";
+import BrandLogo from "@/components/BrandLogo";
 
 interface NavItem {
   label: string;
@@ -93,15 +94,9 @@ export default function PosSidebar({ user, open, onClose }: PosSidebarProps) {
         }`}
       >
         {/* Brand Header */}
-        <div className="h-14 border-b border-[#E4E2DC] px-5 flex items-center justify-between shrink-0">
-          <Link href="/pos" className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#C84B24]"
-            />
-            <span className="font-mono text-xs font-semibold tracking-wider uppercase text-[#141413]">
-              VOS / Cafeteria
-            </span>
+        <div className="h-14 border-b border-[#E4E2DC] px-4 flex items-center justify-between shrink-0">
+          <Link href="/pos" className="focus:outline-none">
+            <BrandLogo compact />
           </Link>
 
           <button
