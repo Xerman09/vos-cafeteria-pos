@@ -1,23 +1,20 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const geistSans = Geist({
+  variable: "--font-geist-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
-  weight: ["600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "Cafeteria Portal — Sign In",
-  description:
-    "Modern cafeteria ordering, menu management, and daily meal operations portal.",
+  title: "Sign in — VOS Cafeteria POS",
+  description: "Staff sign-in for VOS Cafeteria Point of Sale.",
 };
 
 export default function RootLayout({
@@ -28,9 +25,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jakarta.variable} ${playfair.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#FAF7F2] text-[#1C1410] font-sans selection:bg-[#D97706]/20 selection:text-[#7C2D12]">
+      <body className="min-h-full bg-[#F6F5F1] text-[#141413] font-sans selection:bg-[#141413] selection:text-[#F6F5F1]">
         {children}
       </body>
     </html>

@@ -15,3 +15,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Auto-Commit Workflow
+
+- Always automatically stage and commit every completed set of code or file changes in this repository (`vos-cafeteria-pos`) using a concise, conventional commit message.
+- Never stage or commit `.env*` files or secrets (ensure `.gitignore` excludes them).
+- Push to `origin main` when appropriate or requested.

@@ -1,10 +1,33 @@
 import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import {
+  findDirectusUserByEmail,
+  isBitTrue,
+  updateDirectusUserLoginMeta,
+} from "@/lib/directus";
+import {
+  createSessionToken,
+  SESSION_COOKIE_NAME,
+  type SessionUser,
+} from "@/lib/session";
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MINUTES = 15;
+
+function normalizeBcryptHash(hash: string): string {
+  // PHP's password_hash uses $2y$, which bcryptjs handles equivalently as $2a$
+  if (hash.startsWith("$2y$")) {
+    return `$2a$${hash.slice(4)}`;
+  }
+  return hash;
+}
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
     const email = typeof body?.email === "string" ? body.email.trim() : "";
     const password = typeof body?.password === "string" ? body.password : "";
+    const rememberMe = Boolean(body?.rememberMe);
 
     if (!email || !password) {
       return NextResponse.json(
@@ -13,66 +36,164 @@ export async function POST(request: Request) {
       );
     }
 
-    // If UI-only mode is enabled in .env.local, allow immediate sign-in for UI testing
+    const maxAge = rememberMe ? 60 * 60 * 24 * 7 : 60 * 60 * 12;
+
+    // UI-only development bypass
     if (process.env.NEXT_PUBLIC_AUTH_DISABLED === "true") {
-      return NextResponse.json({
+      const devUser: SessionUser = {
+        userId: 0,
+        email,
+        fullName: "Dev Cashier",
+        firstName: "Dev",
+        lastName: "Cashier",
+        role: "ADMIN",
+        roleId: null,
+        isAdmin: true,
+        position: "POS Terminal (Dev Mode)",
+        departmentId: null,
+        companyId: null,
+      };
+      const token = createSessionToken(devUser, maxAge);
+      const response = NextResponse.json({
         ok: true,
-        message: "Signed in (UI-only development mode).",
-        user: { email },
+        message: "Signed in (UI-only mode).",
+        user: devUser,
       });
+      response.cookies.set(SESSION_COOKIE_NAME, token, {
+        httpOnly: true,
+        secure: process.env.COOKIE_SECURE === "true",
+        sameSite: "lax",
+        path: "/",
+        maxAge,
+      });
+      return response;
     }
 
-    // Attempt authentication against the configured Directus API base URL
-    const directusBase = process.env.NEXT_PUBLIC_API_BASE_URL;
-    if (directusBase) {
-      try {
-        const res = await fetch(`${directusBase}/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
+    let user;
+    try {
+      user = await findDirectusUserByEmail(email);
+    } catch {
+      return NextResponse.json(
+        {
+          message:
+            "Unable to reach Directus authentication service. Check server connectivity.",
+        },
+        { status: 502 }
+      );
+    }
 
-        const data = await res.json().catch(() => ({}));
+    if (!user || isBitTrue(user.is_deleted) || isBitTrue(user.isDeleted)) {
+      return NextResponse.json(
+        { message: "Invalid email or password." },
+        { status: 401 }
+      );
+    }
 
-        if (res.ok && data?.data?.access_token) {
-          const response = NextResponse.json({
-            ok: true,
-            message: "Signed in successfully.",
-          });
+    if (isBitTrue(user.is_blocked)) {
+      return NextResponse.json(
+        { message: "This account is blocked. Contact your administrator." },
+        { status: 403 }
+      );
+    }
 
-          response.cookies.set("cafeteria_access_token", data.data.access_token, {
-            httpOnly: true,
-            secure: process.env.COOKIE_SECURE === "true",
-            sameSite: "lax",
-            path: "/",
-            maxAge: body?.rememberMe ? 60 * 60 * 24 * 7 : 60 * 60 * 8,
-          });
-
-          return response;
-        }
-
+    if (user.lock_until) {
+      const lockUntilDate = new Date(user.lock_until);
+      if (!Number.isNaN(lockUntilDate.getTime()) && lockUntilDate > new Date()) {
         return NextResponse.json(
           {
             message:
-              data?.errors?.[0]?.message ||
-              "Invalid email or password. Please try again.",
+              "Account temporarily locked due to failed attempts. Try again later.",
           },
-          { status: res.status || 401 }
-        );
-      } catch {
-        return NextResponse.json(
-          {
-            message: `Could not connect to auth server (${directusBase}). Check that the backend is reachable or enable NEXT_PUBLIC_AUTH_DISABLED=true for UI-only testing.`,
-          },
-          { status: 502 }
+          { status: 423 }
         );
       }
     }
 
-    return NextResponse.json(
-      { message: "Authentication API URL is not configured." },
-      { status: 500 }
+    if (!user.hash_password) {
+      return NextResponse.json(
+        {
+          message:
+            "Password hash is not set for this account. Contact IT / Admin.",
+        },
+        { status: 401 }
+      );
+    }
+
+    const isValid = await bcrypt.compare(
+      password,
+      normalizeBcryptHash(user.hash_password)
     );
+
+    if (!isValid) {
+      const nextAttempts = (user.failed_attempts ?? 0) + 1;
+      const shouldLock = nextAttempts >= MAX_FAILED_ATTEMPTS;
+      const lockUntil = shouldLock
+        ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000)
+            .toISOString()
+            .slice(0, 19)
+            .replace("T", " ")
+        : null;
+
+      await updateDirectusUserLoginMeta(user.user_id, {
+        failed_attempts: nextAttempts,
+        ...(shouldLock ? { lock_until: lockUntil } : {}),
+      });
+
+      return NextResponse.json(
+        {
+          message: shouldLock
+            ? `Too many failed attempts. Account locked for ${LOCKOUT_MINUTES} minutes.`
+            : "Invalid email or password.",
+        },
+        { status: shouldLock ? 423 : 401 }
+      );
+    }
+
+    // Clear failed attempts on successful login
+    if ((user.failed_attempts ?? 0) > 0 || user.lock_until) {
+      await updateDirectusUserLoginMeta(user.user_id, {
+        failed_attempts: 0,
+        lock_until: null,
+      });
+    }
+
+    const fullName = [user.user_fname, user.user_lname]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+
+    const sessionUser: SessionUser = {
+      userId: user.user_id,
+      email: user.user_email,
+      fullName: fullName || user.user_email,
+      firstName: user.user_fname || "",
+      lastName: user.user_lname || "",
+      role: user.role || "USER",
+      roleId: user.role_id,
+      isAdmin: isBitTrue(user.isAdmin),
+      position: user.user_position || "",
+      departmentId: user.user_department,
+      companyId: user.company_id,
+    };
+
+    const token = createSessionToken(sessionUser, maxAge);
+
+    const response = NextResponse.json({
+      ok: true,
+      message: `Welcome, ${sessionUser.fullName}.`,
+      user: sessionUser,
+      forcePasswordReset: isBitTrue(user.force_password_reset),
+    });
+
+    response.cookies.set(SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      secure: process.env.COOKIE_SECURE === "true",
+      sameSite: "lax",
+      path: "/",
+      maxAge,
+    });
+
+    return response;
   } catch {
     return NextResponse.json(
       { message: "Invalid request payload." },
