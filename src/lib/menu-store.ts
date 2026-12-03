@@ -4,16 +4,28 @@ import type {
   CategorySlug,
   MenuProduct,
   ProductInput,
+  ProductItemType,
   ProductVariant,
 } from "@/lib/menu-types";
 
 const LOCAL_STORE_PATH = path.join(process.cwd(), "data", "cafeteria-menu.json");
 
+const PACKAGED_CATEGORIES = new Set<CategorySlug>([
+  "softdrinks",
+  "inumin",
+  "biscuits",
+  "junkfood",
+  "noodles",
+  "addons",
+]);
+
 const SEED_PRODUCTS: MenuProduct[] = [
   {
     id: "prod-1",
     productCode: "ULM-001",
+    barcode: null,
     name: "Pork Adobo",
+    itemType: "cooked",
     categorySlug: "ulam",
     unit: "serving",
     pricingMode: "variants",
@@ -25,14 +37,17 @@ const SEED_PRODUCTS: MenuProduct[] = [
     ],
     trackStock: false,
     stockQty: null,
-    isAvailableToday: true,
+    lowStockThreshold: null,
     imageUrl: null,
+    isAvailableToday: true,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
     id: "prod-2",
     productCode: "ULM-002",
+    barcode: null,
     name: "Pork Sinigang",
+    itemType: "cooked",
     categorySlug: "ulam",
     unit: "serving",
     pricingMode: "variants",
@@ -44,33 +59,17 @@ const SEED_PRODUCTS: MenuProduct[] = [
     ],
     trackStock: false,
     stockQty: null,
-    isAvailableToday: true,
+    lowStockThreshold: null,
     imageUrl: null,
+    isAvailableToday: true,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
     id: "prod-3",
-    productCode: "ULM-003",
-    name: "Ginisang Munggo",
-    categorySlug: "ulam",
-    unit: "serving",
-    pricingMode: "variants",
-    sellingPrice: 30,
-    costPrice: 15,
-    variants: [
-      { id: "v-5", label: "Half", price: 30 },
-      { id: "v-6", label: "Whole", price: 50 },
-    ],
-    trackStock: false,
-    stockQty: null,
-    isAvailableToday: true,
-    imageUrl: null,
-    updatedAt: "2026-12-03T06:00:00.000Z",
-  },
-  {
-    id: "prod-4",
     productCode: "SLG-001",
+    barcode: null,
     name: "Beef Tapa Silog",
+    itemType: "cooked",
     categorySlug: "silog",
     unit: "plate",
     pricingMode: "fixed",
@@ -79,14 +78,17 @@ const SEED_PRODUCTS: MenuProduct[] = [
     variants: [],
     trackStock: false,
     stockQty: null,
-    isAvailableToday: true,
+    lowStockThreshold: null,
     imageUrl: null,
+    isAvailableToday: true,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
-    id: "prod-5",
+    id: "prod-4",
     productCode: "KNN-001",
+    barcode: null,
     name: "Plain Rice",
+    itemType: "cooked",
     categorySlug: "kanin",
     unit: "cup",
     pricingMode: "variants",
@@ -98,30 +100,40 @@ const SEED_PRODUCTS: MenuProduct[] = [
     ],
     trackStock: false,
     stockQty: null,
-    isAvailableToday: true,
+    lowStockThreshold: null,
     imageUrl: null,
+    isAvailableToday: true,
+    updatedAt: "2026-12-03T06:00:00.000Z",
+  },
+  {
+    id: "prod-5",
+    productCode: "SFT-001",
+    barcode: "4801981116010",
+    name: "Coca-Cola",
+    itemType: "packaged",
+    categorySlug: "softdrinks",
+    unit: "bottle",
+    pricingMode: "variants",
+    sellingPrice: 22,
+    costPrice: 16,
+    variants: [
+      { id: "v-s1", label: "Mismo 295ml", price: 22 },
+      { id: "v-s2", label: "Can 320ml", price: 40 },
+      { id: "v-s3", label: "1.5L", price: 80 },
+    ],
+    trackStock: true,
+    stockQty: 24,
+    lowStockThreshold: 10,
+    imageUrl: null,
+    isAvailableToday: true,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
     id: "prod-6",
-    productCode: "MRN-001",
-    name: "Turon w/ Langka",
-    categorySlug: "merienda",
-    unit: "pc",
-    pricingMode: "fixed",
-    sellingPrice: 20,
-    costPrice: 10,
-    variants: [],
-    trackStock: true,
-    stockQty: 24,
-    isAvailableToday: true,
-    imageUrl: null,
-    updatedAt: "2026-12-03T06:00:00.000Z",
-  },
-  {
-    id: "prod-7",
     productCode: "INM-001",
+    barcode: "4800194114516",
     name: "Bottled Water (500ml)",
+    itemType: "packaged",
     categorySlug: "inumin",
     unit: "bottle",
     pricingMode: "fixed",
@@ -130,24 +142,66 @@ const SEED_PRODUCTS: MenuProduct[] = [
     variants: [],
     trackStock: true,
     stockQty: 36,
-    isAvailableToday: true,
+    lowStockThreshold: 12,
     imageUrl: null,
+    isAvailableToday: true,
+    updatedAt: "2026-12-03T06:00:00.000Z",
+  },
+  {
+    id: "prod-7",
+    productCode: "BSC-001",
+    barcode: "4800010075014",
+    name: "SkyFlakes Crackers (Single)",
+    itemType: "packaged",
+    categorySlug: "biscuits",
+    unit: "pack",
+    pricingMode: "fixed",
+    sellingPrice: 10,
+    costPrice: 7,
+    variants: [],
+    trackStock: true,
+    stockQty: 30,
+    lowStockThreshold: 10,
+    imageUrl: null,
+    isAvailableToday: true,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
   {
     id: "prod-8",
-    productCode: "ADD-001",
-    name: "Takeout Microwaveable Box",
-    categorySlug: "addons",
-    unit: "pc",
+    productCode: "JNK-001",
+    barcode: "4800016644801",
+    name: "Piattos Cheese (40g)",
+    itemType: "packaged",
+    categorySlug: "junkfood",
+    unit: "pack",
     pricingMode: "fixed",
-    sellingPrice: 10,
-    costPrice: 5,
+    sellingPrice: 22,
+    costPrice: 16,
     variants: [],
     trackStock: true,
-    stockQty: 80,
-    isAvailableToday: true,
+    stockQty: 18,
+    lowStockThreshold: 8,
     imageUrl: null,
+    isAvailableToday: true,
+    updatedAt: "2026-12-03T06:00:00.000Z",
+  },
+  {
+    id: "prod-9",
+    productCode: "NDL-001",
+    barcode: "4807770270017",
+    name: "Lucky Me! Cup Noodles (Beef)",
+    itemType: "packaged",
+    categorySlug: "noodles",
+    unit: "cup",
+    pricingMode: "fixed",
+    sellingPrice: 35,
+    costPrice: 24,
+    variants: [],
+    trackStock: true,
+    stockQty: 12,
+    lowStockThreshold: 6,
+    imageUrl: null,
+    isAvailableToday: true,
     updatedAt: "2026-12-03T06:00:00.000Z",
   },
 ];
@@ -155,7 +209,9 @@ const SEED_PRODUCTS: MenuProduct[] = [
 interface DirectusProductRow {
   id: number | string;
   product_code: string;
+  barcode?: string | null;
   name: string;
+  item_type?: ProductItemType;
   category_slug: CategorySlug;
   unit: string;
   pricing_mode: "fixed" | "variants";
@@ -164,6 +220,7 @@ interface DirectusProductRow {
   variants_json: ProductVariant[] | string | null;
   track_stock: boolean | number;
   stock_qty: number | null;
+  low_stock_threshold?: number | null;
   image_url?: string | null;
   is_available_today: boolean | number;
   updated_at?: string;
@@ -195,18 +252,37 @@ function mapDirectusRow(row: DirectusProductRow): MenuProduct {
     }
   }
 
+  const inferredType: ProductItemType =
+    row.item_type === "packaged" || row.item_type === "cooked"
+      ? row.item_type
+      : PACKAGED_CATEGORIES.has(row.category_slug)
+        ? "packaged"
+        : "cooked";
+
   return {
     id: String(row.id),
     productCode: row.product_code,
+    barcode: row.barcode ?? null,
     name: row.name,
+    itemType: inferredType,
     categorySlug: row.category_slug,
     unit: row.unit || "serving",
     pricingMode: row.pricing_mode === "variants" ? "variants" : "fixed",
     sellingPrice: Number(row.selling_price ?? 0),
-    costPrice: row.cost_price !== null && row.cost_price !== undefined ? Number(row.cost_price) : null,
+    costPrice:
+      row.cost_price !== null && row.cost_price !== undefined
+        ? Number(row.cost_price)
+        : null,
     variants,
     trackStock: Boolean(row.track_stock),
-    stockQty: row.stock_qty !== null && row.stock_qty !== undefined ? Number(row.stock_qty) : null,
+    stockQty:
+      row.stock_qty !== null && row.stock_qty !== undefined
+        ? Number(row.stock_qty)
+        : null,
+    lowStockThreshold:
+      row.low_stock_threshold !== null && row.low_stock_threshold !== undefined
+        ? Number(row.low_stock_threshold)
+        : null,
     imageUrl: row.image_url ?? null,
     isAvailableToday: Boolean(row.is_available_today),
     updatedAt: row.updated_at || new Date().toISOString(),
@@ -218,10 +294,17 @@ async function readLocalProducts(): Promise<MenuProduct[]> {
     const raw = await fs.readFile(LOCAL_STORE_PATH, "utf8");
     const parsed = JSON.parse(raw) as MenuProduct[];
     if (Array.isArray(parsed)) {
-      return parsed.map((p) => ({ ...p, imageUrl: p.imageUrl ?? null }));
+      return parsed.map((p) => ({
+        ...p,
+        barcode: p.barcode ?? null,
+        itemType:
+          p.itemType ??
+          (PACKAGED_CATEGORIES.has(p.categorySlug) ? "packaged" : "cooked"),
+        lowStockThreshold: p.lowStockThreshold ?? null,
+        imageUrl: p.imageUrl ?? null,
+      }));
     }
   } catch {
-    // Initialize with PH karinderya seed data on first run
     await writeLocalProducts(SEED_PRODUCTS);
     return SEED_PRODUCTS;
   }
@@ -272,7 +355,9 @@ export async function createProduct(input: ProductInput): Promise<{
         headers: cfg.headers,
         body: JSON.stringify({
           product_code: input.productCode,
+          barcode: input.barcode,
           name: input.name,
+          item_type: input.itemType,
           category_slug: input.categorySlug,
           unit: input.unit,
           pricing_mode: input.pricingMode,
@@ -281,6 +366,7 @@ export async function createProduct(input: ProductInput): Promise<{
           variants_json: input.variants,
           track_stock: input.trackStock ? 1 : 0,
           stock_qty: input.trackStock ? input.stockQty : null,
+          low_stock_threshold: input.trackStock ? input.lowStockThreshold : null,
           image_url: input.imageUrl,
           is_available_today: input.isAvailableToday ? 1 : 0,
         }),
@@ -307,6 +393,7 @@ export async function createProduct(input: ProductInput): Promise<{
     id: `prod-${Date.now()}`,
     ...input,
     stockQty: input.trackStock ? input.stockQty : null,
+    lowStockThreshold: input.trackStock ? input.lowStockThreshold : null,
     updatedAt: new Date().toISOString(),
   };
 
@@ -323,7 +410,9 @@ export async function updateProduct(
     try {
       const body: Record<string, unknown> = {};
       if (patch.productCode !== undefined) body.product_code = patch.productCode;
+      if (patch.barcode !== undefined) body.barcode = patch.barcode;
       if (patch.name !== undefined) body.name = patch.name;
+      if (patch.itemType !== undefined) body.item_type = patch.itemType;
       if (patch.categorySlug !== undefined) body.category_slug = patch.categorySlug;
       if (patch.unit !== undefined) body.unit = patch.unit;
       if (patch.pricingMode !== undefined) body.pricing_mode = patch.pricingMode;
@@ -332,6 +421,9 @@ export async function updateProduct(
       if (patch.variants !== undefined) body.variants_json = patch.variants;
       if (patch.trackStock !== undefined) body.track_stock = patch.trackStock ? 1 : 0;
       if (patch.stockQty !== undefined) body.stock_qty = patch.stockQty;
+      if (patch.lowStockThreshold !== undefined) {
+        body.low_stock_threshold = patch.lowStockThreshold;
+      }
       if (patch.imageUrl !== undefined) body.image_url = patch.imageUrl;
       if (patch.isAvailableToday !== undefined) {
         body.is_available_today = patch.isAvailableToday ? 1 : 0;
@@ -365,6 +457,7 @@ export async function updateProduct(
   };
   if (!updated.trackStock) {
     updated.stockQty = null;
+    updated.lowStockThreshold = null;
   }
 
   products[idx] = updated;

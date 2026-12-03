@@ -5,6 +5,7 @@ import {
   MENU_CATEGORIES,
   type CategorySlug,
   type ProductInput,
+  type ProductItemType,
   type ProductVariant,
 } from "@/lib/menu-types";
 import { createProduct, listProducts } from "@/lib/menu-store";
@@ -82,6 +83,19 @@ function parseProductInput(body: Record<string, unknown>): {
     body.stockQty !== undefined &&
     body.stockQty !== "";
   const stockQty = trackStock && hasStockQty ? Math.max(0, Math.floor(Number(body.stockQty))) : null;
+  const hasLowStock =
+    body.lowStockThreshold !== null &&
+    body.lowStockThreshold !== undefined &&
+    body.lowStockThreshold !== "";
+  const lowStockThreshold =
+    trackStock && hasLowStock
+      ? Math.max(0, Math.floor(Number(body.lowStockThreshold)))
+      : null;
+  const barcode =
+    typeof body.barcode === "string" && body.barcode.trim()
+      ? body.barcode.trim()
+      : null;
+  const itemType = body.itemType === "packaged" ? "packaged" : "cooked";
   const imageUrl =
     typeof body.imageUrl === "string" && body.imageUrl.trim()
       ? body.imageUrl.trim()
@@ -90,7 +104,9 @@ function parseProductInput(body: Record<string, unknown>): {
   return {
     data: {
       productCode,
+      barcode,
       name,
+      itemType,
       categorySlug: categorySlug as CategorySlug,
       unit,
       pricingMode,
@@ -99,6 +115,7 @@ function parseProductInput(body: Record<string, unknown>): {
       variants,
       trackStock,
       stockQty,
+      lowStockThreshold,
       imageUrl,
       isAvailableToday: body.isAvailableToday !== false,
     },

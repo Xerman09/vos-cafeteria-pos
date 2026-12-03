@@ -2,7 +2,12 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
 import { deleteProduct, updateProduct } from "@/lib/menu-store";
-import type { CategorySlug, ProductInput, ProductVariant } from "@/lib/menu-types";
+import type {
+  CategorySlug,
+  ProductInput,
+  ProductItemType,
+  ProductVariant,
+} from "@/lib/menu-types";
 
 async function requireSession() {
   const cookieStore = await cookies();
@@ -26,6 +31,15 @@ export async function PATCH(
 
     if (typeof body.productCode === "string") {
       patch.productCode = body.productCode.trim().toUpperCase();
+    }
+    if (body.barcode !== undefined) {
+      patch.barcode =
+        typeof body.barcode === "string" && body.barcode.trim()
+          ? body.barcode.trim()
+          : null;
+    }
+    if (body.itemType === "cooked" || body.itemType === "packaged") {
+      patch.itemType = body.itemType;
     }
     if (typeof body.name === "string") {
       patch.name = body.name.trim();
@@ -66,6 +80,12 @@ export async function PATCH(
         body.stockQty === null || body.stockQty === ""
           ? null
           : Math.max(0, Math.floor(Number(body.stockQty)));
+    }
+    if (body.lowStockThreshold !== undefined) {
+      patch.lowStockThreshold =
+        body.lowStockThreshold === null || body.lowStockThreshold === ""
+          ? null
+          : Math.max(0, Math.floor(Number(body.lowStockThreshold)));
     }
     if (body.imageUrl !== undefined) {
       patch.imageUrl =

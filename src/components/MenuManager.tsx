@@ -16,6 +16,7 @@ import {
   PRODUCT_UNITS,
   type CategorySlug,
   type MenuProduct,
+  type ProductItemType,
   type ProductVariant,
 } from "@/lib/menu-types";
 
@@ -26,7 +27,9 @@ interface MenuManagerProps {
 
 interface FormState {
   productCode: string;
+  barcode: string;
   name: string;
+  itemType: ProductItemType;
   categorySlug: CategorySlug;
   unit: string;
   pricingMode: "fixed" | "variants";
@@ -35,6 +38,7 @@ interface FormState {
   variants: { id: string; label: string; price: string }[];
   trackStock: boolean;
   stockQty: string;
+  lowStockThreshold: string;
   imageUrl: string;
   isAvailableToday: boolean;
 }
@@ -45,7 +49,11 @@ const CATEGORY_PREFIX: Record<CategorySlug, string> = {
   kanin: "KNN",
   sabaw: "SBW",
   merienda: "MRN",
+  softdrinks: "SFT",
   inumin: "INM",
+  biscuits: "BSC",
+  junkfood: "JNK",
+  noodles: "NDL",
   addons: "ADD",
 };
 
@@ -67,11 +75,16 @@ function suggestCode(category: CategorySlug, existing: MenuProduct[]): string {
 }
 
 function createEmptyForm(existing: MenuProduct[], category: CategorySlug = "ulam"): FormState {
+  const meta = MENU_CATEGORIES.find((c) => c.slug === category) ?? MENU_CATEGORIES[0];
+  const isPackaged = meta.defaultType === "packaged";
+
   return {
     productCode: suggestCode(category, existing),
+    barcode: "",
     name: "",
+    itemType: meta.defaultType,
     categorySlug: category,
-    unit: "serving",
+    unit: meta.defaultUnit,
     pricingMode: category === "ulam" ? "variants" : "fixed",
     sellingPrice: "",
     costPrice: "",
@@ -82,8 +95,9 @@ function createEmptyForm(existing: MenuProduct[], category: CategorySlug = "ulam
             { id: "v-whole", label: "Whole", price: "" },
           ]
         : [],
-    trackStock: false,
+    trackStock: isPackaged,
     stockQty: "",
+    lowStockThreshold: isPackaged ? "10" : "",
     imageUrl: "",
     isAvailableToday: true,
   };
@@ -96,6 +110,7 @@ export default function MenuManager({
   const [products, setProducts] = useState<MenuProduct[]>(initialProducts);
   const [source, setSource] = useState<"directus" | "local">(initialSource);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedType, setSelectedType] = useState<"all" | ProductItemType>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
 
@@ -119,6 +134,9 @@ export default function MenuManager({
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return products.filter((p) => {
+      if (selectedType !== "all" && p.itemType !== selectedType) {
+        return false;
+      }
       if (selectedCategory !== "all" && p.categorySlug !== selectedCategory) {
         return false;
       }
@@ -128,12 +146,13 @@ export default function MenuManager({
       if (q) {
         return (
           p.name.toLowerCase().includes(q) ||
-          p.productCode.toLowerCase().includes(q)
+          p.productCode.toLowerCase().includes(q) ||
+          (p.barcode ? p.barcode.toLowerCase().includes(q) : false)
         );
       }
       return true;
     });
-  }, [products, selectedCategory, onlyAvailable, searchQuery]);
+  }, [products, selectedType, selectedCategory, onlyAvailable, searchQuery]);
 
   const availableCount = useMemo(
     () => products.filter((p) => p.isAvailableToday).length,
@@ -153,7 +172,9 @@ export default function MenuManager({
     setEditingId(product.id);
     setForm({
       productCode: product.productCode,
+      barcode: product.barcode ?? "",
       name: product.name,
+      itemType: product.itemType,
       categorySlug: product.categorySlug,
       unit: product.unit,
       pricingMode: product.pricingMode,
@@ -166,6 +187,10 @@ export default function MenuManager({
       })),
       trackStock: product.trackStock,
       stockQty: product.stockQty !== null ? String(product.stockQty) : "",
+      lowStockThreshold:
+        product.lowStockThreshold !== null
+          ? String(product.lowStockThreshold)
+          : "",
       imageUrl: product.imageUrl ?? "",
       isAvailableToday: product.isAvailableToday,
     });
@@ -174,9 +199,18 @@ export default function MenuManager({
   };
 
   const handleCategoryChange = (nextCategory: CategorySlug) => {
+    const meta = MENU_CATEGORIES.find((c) => c.slug === nextCategory);
     setForm((prev) => ({
       ...prev,
       categorySlug: nextCategory,
+      itemType: !editingId && meta ? meta.defaultType : prev.itemType,
+      unit: !editingId && meta ? meta.defaultUnit : prev.unit,
+      trackStock:
+        !editingId && meta ? meta.defaultType === "packaged" : prev.trackStock,
+      lowStockThreshold:
+        !editingId && meta && meta.defaultType === "packaged" && !prev.lowStockThreshold
+          ? "10"
+          : prev.lowStockThreshold,
       productCode: editingId ? prev.productCode : suggestCode(nextCategory, products),
     }));
   };
@@ -255,7 +289,9 @@ export default function MenuManager({
 
     const payload = {
       productCode: form.productCode.trim().toUpperCase(),
+      barcode: form.barcode.trim() || null,
       name: form.name.trim(),
+      itemType: form.itemType,
       categorySlug: form.categorySlug,
       unit: form.unit,
       pricingMode: form.pricingMode,
@@ -276,6 +312,10 @@ export default function MenuManager({
       stockQty:
         form.trackStock && form.stockQty.trim() !== ""
           ? Number(form.stockQty)
+          : null,
+      lowStockThreshold:
+        form.trackStock && form.lowStockThreshold.trim() !== ""
+          ? Number(form.lowStockThreshold)
           : null,
       imageUrl: form.imageUrl.trim() || null,
       isAvailableToday: form.isAvailableToday,
@@ -469,15 +509,40 @@ export default function MenuManager({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#8A8882]" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search code or dish name…"
-              className="w-full rounded-md border border-[#E4E2DC] bg-white py-2 pl-8 pr-3 text-xs text-[#141413] placeholder:text-[#8A8882] outline-none focus:border-[#141413]"
-            />
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#8A8882]" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, code, or barcode…"
+                className="w-full rounded-md border border-[#E4E2DC] bg-white py-2 pl-8 pr-3 text-xs text-[#141413] placeholder:text-[#8A8882] outline-none focus:border-[#141413]"
+              />
+            </div>
+
+            <div className="inline-flex rounded-md border border-[#E4E2DC] bg-white p-0.5 text-xs">
+              {(
+                [
+                  { id: "all", label: "All Types" },
+                  { id: "cooked", label: "Cooked" },
+                  { id: "packaged", label: "Packaged / Retail" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSelectedType(tab.id)}
+                  className={`rounded px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                    selectedType === tab.id
+                      ? "bg-[#141413] text-white"
+                      : "text-[#6E6C66] hover:text-[#141413]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <label className="inline-flex items-center gap-2 text-xs text-[#4E4C47] cursor-pointer select-none">
@@ -556,7 +621,16 @@ export default function MenuManager({
                               {product.trackStock
                                 ? ` · Stock: ${product.stockQty ?? 0}`
                                 : ""}
+                              {product.barcode ? ` · ${product.barcode}` : ""}
                             </p>
+                            {product.trackStock &&
+                              product.stockQty !== null &&
+                              product.lowStockThreshold !== null &&
+                              product.stockQty <= product.lowStockThreshold && (
+                                <span className="mt-1 inline-block rounded border border-[#F2CFC2] bg-[#FDF2EE] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#B8411D]">
+                                  LOW STOCK
+                                </span>
+                              )}
                           </div>
                         </div>
                       </td>
@@ -773,6 +847,66 @@ export default function MenuManager({
                         ...prev,
                         productCode: e.target.value.toUpperCase(),
                       }))
+                    }
+                    className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 font-mono text-sm text-[#141413] outline-none focus:border-[#141413]"
+                  />
+                </div>
+              </div>
+
+              {/* Product Type & Barcode */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Product Type
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          itemType: "cooked",
+                        }))
+                      }
+                      className={`rounded-md border px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                        form.itemType === "cooked"
+                          ? "border-[#141413] bg-[#141413] text-white"
+                          : "border-[#D6D3CB] bg-[#FAF9F6] text-[#4E4C47]"
+                      }`}
+                    >
+                      Cooked / Kitchen
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          itemType: "packaged",
+                          trackStock: true,
+                          lowStockThreshold: prev.lowStockThreshold || "10",
+                        }))
+                      }
+                      className={`rounded-md border px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                        form.itemType === "packaged"
+                          ? "border-[#141413] bg-[#141413] text-white"
+                          : "border-[#D6D3CB] bg-[#FAF9F6] text-[#4E4C47]"
+                      }`}
+                    >
+                      Packaged / Retail
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#141413] mb-1">
+                    Barcode (optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Scan or type EAN/UPC"
+                    value={form.barcode}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, barcode: e.target.value }))
                     }
                     className="w-full rounded-md border border-[#D6D3CB] bg-white px-3 py-2 font-mono text-sm text-[#141413] outline-none focus:border-[#141413]"
                   />
@@ -1027,21 +1161,39 @@ export default function MenuManager({
                 </div>
 
                 {form.trackStock && (
-                  <div className="flex items-center gap-2">
-                    <label className="text-xs text-[#6E6C66]">Qty:</label>
-                    <input
-                      type="number"
-                      min="0"
-                      placeholder="0"
-                      value={form.stockQty}
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          stockQty: e.target.value,
-                        }))
-                      }
-                      className="w-20 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 font-mono text-xs text-[#141413] outline-none focus:border-[#141413]"
-                    />
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-xs text-[#6E6C66]">Qty:</label>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={form.stockQty}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            stockQty: e.target.value,
+                          }))
+                        }
+                        className="w-20 rounded-md border border-[#D6D3CB] bg-white px-2.5 py-1 font-mono text-xs text-[#141413] outline-none focus:border-[#141413]"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-xs text-[#6E6C66]">Alert ≤</label>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="10"
+                        value={form.lowStockThreshold}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            lowStockThreshold: e.target.value,
+                          }))
+                        }
+                        className="w-16 rounded-md border border-[#D6D3CB] bg-white px-2 py-1 font-mono text-xs text-[#141413] outline-none focus:border-[#141413]"
+                      />
+                    </div>
                   </div>
                 )}
               </div>
