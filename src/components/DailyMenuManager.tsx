@@ -426,9 +426,9 @@ export default function DailyMenuManager({
       )}
 
       {/* Main Split: Left Draggable Meals Palette + Right 7-Day Week Board */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="flex flex-col xl:flex-row gap-4 items-start">
         {/* LEFT SIDE: Draggable Meal Palette */}
-        <aside className="lg:col-span-3 rounded-lg border border-[#E4E2DC] bg-white overflow-hidden lg:sticky lg:top-20">
+        <aside className="w-full xl:w-[250px] shrink-0 rounded-lg border border-[#E4E2DC] bg-white overflow-hidden xl:sticky xl:top-20">
           <div className="border-b border-[#E4E2DC] px-4 py-3">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold uppercase tracking-wider font-mono text-[#141413]">
@@ -543,8 +543,8 @@ export default function DailyMenuManager({
         </aside>
 
         {/* RIGHT SIDE: 7-Day Week Grid */}
-        <section className="lg:col-span-9 overflow-x-auto pb-2">
-          <div className="grid grid-cols-7 min-w-[920px] gap-2.5">
+        <section className="w-full xl:flex-1 min-w-0 overflow-x-auto pb-2">
+          <div className="grid grid-cols-7 min-w-[840px] xl:min-w-0 gap-2">
             {weekDays.map((dateISO) => {
               const header = formatDayHeader(dateISO);
               const isToday = dateISO === todayISO;
@@ -599,17 +599,17 @@ export default function DailyMenuManager({
                   </div>
 
                   {/* Scheduled Meals List */}
-                  <div className="flex-1 p-2 space-y-2">
+                  <div className="flex-1 p-1.5 space-y-2">
                     {dayItems.length === 0 ? (
                       <div
-                        className={`h-full min-h-[120px] rounded-md border border-dashed flex items-center justify-center p-3 text-center ${
+                        className={`h-full min-h-[120px] rounded-md border border-dashed flex items-center justify-center p-2 text-center ${
                           isOver
                             ? "border-[#C84B24] text-[#C84B24]"
                             : "border-[#E4E2DC] text-[#9E9B94]"
                         }`}
                       >
                         <span className="font-mono text-[10px] uppercase leading-relaxed">
-                          {isOver ? "Drop meal here" : "Drop meal"}
+                          {isOver ? "Drop here" : "Drop meal"}
                         </span>
                       </div>
                     ) : (
@@ -623,7 +623,7 @@ export default function DailyMenuManager({
                         return (
                           <div
                             key={item.id}
-                            className={`rounded-md border p-2 transition-colors ${
+                            className={`rounded-md border p-2 overflow-hidden transition-colors ${
                               isUbos
                                 ? "border-[#F2CFC2] bg-[#FDF8F6]"
                                 : "border-[#E4E2DC] bg-[#FAF9F6]"
@@ -631,7 +631,7 @@ export default function DailyMenuManager({
                           >
                             {/* Top row: dish name + remove */}
                             <div className="flex items-start justify-between gap-1">
-                              <p className="text-xs font-semibold text-[#141413] leading-snug line-clamp-2">
+                              <p className="text-[12px] font-semibold text-[#141413] leading-tight line-clamp-2 min-w-0">
                                 {item.productName}
                               </p>
                               <button
@@ -647,14 +647,14 @@ export default function DailyMenuManager({
 
                             {/* Period + Status */}
                             <div className="mt-1.5 flex items-center justify-between gap-1">
-                              <span className="font-mono text-[9px] uppercase text-[#6E6C66]">
+                              <span className="font-mono text-[9px] uppercase text-[#6E6C66] truncate">
                                 {PERIOD_SHORT[item.mealPeriod]}
                               </span>
                               <button
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => handleToggleStatus(item)}
-                                className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-medium border cursor-pointer ${
+                                className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-medium border shrink-0 cursor-pointer ${
                                   !isUbos
                                     ? "border-[#B7D6C4] bg-[#F2F9F5] text-[#1E5C3A]"
                                     : "border-[#F2CFC2] bg-[#FDF2EE] text-[#B8411D]"
@@ -665,35 +665,37 @@ export default function DailyMenuManager({
                             </div>
 
                             {/* Direct Inline Servings Input */}
-                            <div className="mt-2 flex items-center justify-between gap-1 border-t border-[#E8E5DE] pt-1.5">
-                              <label
-                                htmlFor={`servings-${item.id}`}
-                                className="font-mono text-[10px] text-[#6E6C66]"
-                              >
-                                Servings
-                              </label>
-                              <input
-                                id={`servings-${item.id}`}
-                                type="number"
-                                min="0"
-                                disabled={isBusy}
-                                value={draftValue}
-                                onChange={(e) =>
-                                  setServingDrafts((prev) => ({
-                                    ...prev,
-                                    [item.id]: e.target.value,
-                                  }))
-                                }
-                                onBlur={() =>
-                                  handleSaveServings(item, draftValue)
-                                }
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") {
-                                    e.currentTarget.blur();
+                            <div className="mt-2 border-t border-[#E8E5DE] pt-1.5 space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <label
+                                  htmlFor={`servings-${item.id}`}
+                                  className="font-mono text-[10px] text-[#6E6C66] shrink-0"
+                                >
+                                  Servings
+                                </label>
+                                <input
+                                  id={`servings-${item.id}`}
+                                  type="number"
+                                  min="0"
+                                  disabled={isBusy}
+                                  value={draftValue}
+                                  onChange={(e) =>
+                                    setServingDrafts((prev) => ({
+                                      ...prev,
+                                      [item.id]: e.target.value,
+                                    }))
                                   }
-                                }}
-                                className="w-14 rounded border border-[#D6D3CB] bg-white px-1.5 py-0.5 font-mono text-xs font-semibold text-[#141413] text-right outline-none focus:border-[#141413]"
-                              />
+                                  onBlur={() =>
+                                    handleSaveServings(item, draftValue)
+                                  }
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.currentTarget.blur();
+                                    }
+                                  }}
+                                  className="w-12 min-w-0 rounded border border-[#D6D3CB] bg-white px-1 py-0.5 font-mono text-xs font-semibold text-[#141413] text-center outline-none focus:border-[#141413]"
+                                />
+                              </div>
                             </div>
                           </div>
                         );
@@ -702,8 +704,11 @@ export default function DailyMenuManager({
                   </div>
 
                   {/* Day Column Footer */}
-                  <div className="border-t border-[#EFECE6] px-2.5 py-2 flex items-center justify-between font-mono text-[10px] text-[#6E6C66]">
-                    <span>{dayItems.length} meals</span>
+                  <div className="border-t border-[#EFECE6] px-2 py-2 flex items-center justify-between font-mono text-[10px] text-[#6E6C66]">
+                    <span>
+                      {dayItems.length}{" "}
+                      {dayItems.length === 1 ? "meal" : "meals"}
+                    </span>
                     <span className="font-semibold text-[#141413]">
                       {dayServings} srv
                     </span>

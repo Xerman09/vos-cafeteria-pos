@@ -51,7 +51,7 @@ async function DailyMenuPageContent() {
   ]);
 
   return (
-    <PosShell user={user} pageTitle="Weekly Meal Planner">
+    <PosShell user={user} pageTitle="Weekly Meal Planner" wide>
       <DailyMenuManager
         todayISO={todayISO}
         initialWeekStart={weekStartISO}

@@ -8,12 +8,14 @@ import PosNavbar from "@/components/PosNavbar";
 interface PosShellProps {
   user: SessionUser;
   pageTitle?: string;
+  wide?: boolean;
   children: React.ReactNode;
 }
 
 export default function PosShell({
   user,
   pageTitle = "Dashboard",
+  wide = false,
   children,
 }: PosShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -32,7 +34,11 @@ export default function PosShell({
           pageTitle={pageTitle}
           onMenuClick={() => setSidebarOpen(true)}
         />
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
+        <main
+          className={`flex-1 w-full mx-auto px-4 sm:px-6 py-6 ${
+            wide ? "max-w-[1600px]" : "max-w-6xl lg:px-8 py-7"
+          }`}
+        >
           {children}
         </main>
       </div>
