@@ -20,7 +20,11 @@ export default function PosShell({
 
   return (
     <div className="min-h-screen flex bg-[#F6F5F1] text-[#141413]">
-      <PosSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <PosSidebar
+        user={user}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
 
       <div className="flex-1 flex flex-col min-w-0">
         <PosNavbar

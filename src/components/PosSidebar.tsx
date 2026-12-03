@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -10,8 +11,11 @@ import {
   Package,
   BarChart3,
   Settings,
+  LogOut,
+  Loader2,
   X,
 } from "lucide-react";
+import type { SessionUser } from "@/lib/session";
 
 interface NavItem {
   label: string;
@@ -50,12 +54,26 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 interface PosSidebarProps {
+  user: SessionUser;
   open: boolean;
   onClose: () => void;
 }
 
-export default function PosSidebar({ open, onClose }: PosSidebarProps) {
+export default function PosSidebar({ user, open, onClose }: PosSidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.push("/login");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   return (
     <>
@@ -136,6 +154,37 @@ export default function PosSidebar({ open, onClose }: PosSidebarProps) {
             </div>
           ))}
         </nav>
+
+        {/* Bottom Logout Section */}
+        <div className="border-t border-[#E4E2DC] p-3 shrink-0 space-y-2.5">
+          <div className="px-2">
+            <p className="text-xs font-medium text-[#141413] truncate">
+              {user.fullName}
+            </p>
+            <p className="font-mono text-[11px] text-[#6E6C66] truncate">
+              {user.email}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="flex w-full items-center justify-center gap-2 rounded-md border border-[#E4E2DC] bg-[#FAF9F6] px-3 py-2 text-xs font-medium text-[#141413] hover:border-[#D6D3CB] hover:bg-[#F1EFE9] transition-colors disabled:opacity-60 cursor-pointer"
+          >
+            {loggingOut ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Logging out…</span>
+              </>
+            ) : (
+              <>
+                <LogOut className="h-3.5 w-3.5 text-[#6E6C66]" />
+                <span>Log out</span>
+              </>
+            )}
+          </button>
+        </div>
       </aside>
     </>
   );
