@@ -4,16 +4,34 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
 import { listProducts } from "@/lib/menu-store";
-import { listDailyMenuByDate } from "@/lib/daily-menu-store";
+import { listDailyMenuByRange } from "@/lib/daily-menu-store";
 import PosShell from "@/components/PosShell";
 import DailyMenuManager from "@/components/DailyMenuManager";
 
-function getTodayISO(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
+function formatISODate(dt: Date): string {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+function getWeekBounds(today: Date): {
+  todayISO: string;
+  weekStartISO: string;
+  weekEndISO: string;
+} {
+  const todayISO = formatISODate(today);
+  const day = today.getDay(); // 0=Sun, 1=Mon, ...
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + diffToMonday);
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+
+  return {
+    todayISO,
+    weekStartISO: formatISODate(monday),
+    weekEndISO: formatISODate(sunday),
+  };
 }
 
 async function DailyMenuPageContent() {
@@ -26,16 +44,17 @@ async function DailyMenuPageContent() {
     redirect("/login");
   }
 
-  const today = getTodayISO();
+  const { todayISO, weekStartISO, weekEndISO } = getWeekBounds(new Date());
   const [{ items, source }, { products }] = await Promise.all([
-    listDailyMenuByDate(today),
+    listDailyMenuByRange(weekStartISO, weekEndISO),
     listProducts(),
   ]);
 
   return (
-    <PosShell user={user} pageTitle="Daily Menu">
+    <PosShell user={user} pageTitle="Weekly Meal Planner">
       <DailyMenuManager
-        initialDate={today}
+        todayISO={todayISO}
+        initialWeekStart={weekStartISO}
         initialItems={items}
         products={products}
         initialSource={source}
@@ -48,7 +67,7 @@ function DailyMenuFallback() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F6F5F1] px-6 py-12">
       <span className="font-mono text-xs text-[#6E6C66]">
-        Loading daily menu…
+        Loading weekly meal planner…
       </span>
     </div>
   );

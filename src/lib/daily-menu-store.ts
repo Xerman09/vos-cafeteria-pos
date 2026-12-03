@@ -143,6 +143,50 @@ export async function listDailyMenuByDate(menuDate: string): Promise<{
   return { items, source: "local" };
 }
 
+export async function listDailyMenuByRange(
+  startDate: string,
+  endDate: string
+): Promise<{
+  items: DailyMenuItem[];
+  source: "directus" | "local";
+}> {
+  const { products } = await listProducts();
+  const imageMap = new Map<string, string | null>(
+    products.map((p) => [p.id, p.imageUrl])
+  );
+
+  const cfg = getDirectusConfig();
+  if (cfg) {
+    try {
+      const params = new URLSearchParams({
+        "filter[menu_date][_gte]": startDate,
+        "filter[menu_date][_lte]": endDate,
+        limit: "-1",
+        sort: "menu_date,meal_period,product_name",
+      });
+      const res = await fetch(
+        `${cfg.baseUrl}/items/cafeteria_daily_menu?${params.toString()}`,
+        { headers: cfg.headers, cache: "no-store" }
+      );
+      if (res.ok) {
+        const json = (await res.json()) as { data?: DirectusDailyMenuRow[] };
+        return {
+          items: (json.data ?? []).map((r) => mapDirectusRow(r, imageMap)),
+          source: "directus",
+        };
+      }
+    } catch {
+      // Fall through to local store
+    }
+  }
+
+  const all = await readLocalAll();
+  const items = all
+    .filter((i) => i.menuDate >= startDate && i.menuDate <= endDate)
+    .map((i) => ({ ...i, imageUrl: imageMap.get(i.productId) ?? i.imageUrl ?? null }));
+  return { items, source: "local" };
+}
+
 export async function upsertDailyMenuItem(
   input: DailyMenuInput,
   user: SessionUser

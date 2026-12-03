@@ -5,6 +5,7 @@ import { listProducts } from "@/lib/menu-store";
 import {
   copyDailyMenuFromDate,
   listDailyMenuByDate,
+  listDailyMenuByRange,
   upsertDailyMenuItem,
 } from "@/lib/daily-menu-store";
 import { MEAL_PERIODS, type MealPeriod } from "@/lib/daily-menu-types";
@@ -33,6 +34,23 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
+  const startDate = searchParams.get("startDate");
+  const endDate = searchParams.get("endDate");
+
+  if (startDate && endDate && DATE_RE.test(startDate) && DATE_RE.test(endDate)) {
+    const [{ items, source }, { products }] = await Promise.all([
+      listDailyMenuByRange(startDate, endDate),
+      listProducts(),
+    ]);
+    return NextResponse.json({
+      startDate,
+      endDate,
+      items,
+      products,
+      source,
+    });
+  }
+
   const requestedDate = searchParams.get("date") || todayISO();
   const menuDate = DATE_RE.test(requestedDate) ? requestedDate : todayISO();
 
